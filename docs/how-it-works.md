@@ -7,8 +7,9 @@ change in your code and no new tests.
    the values removed, and how many rows were saved. Anything that differs
    between the two runs is left out, so that random behaviour proves nothing.
 2. **It makes a list of failures.** Each different read, write and commit gets one
-   try per kind of failure that fits it, even if many tests run it. Migrations are
-   left out.
+   try per kind of failure that fits it, even if many tests run it. Changes to
+   the tables themselves (such as `CREATE TABLE`) and the bookkeeping of migration
+   tools are left out.
 3. **It runs the test again for each failure**, and makes that one call fail.
    Every other call works normally.
 4. **It compares** the saved rows, the result of the test and what the test

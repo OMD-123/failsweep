@@ -176,7 +176,8 @@ failsweep --faults drop -- npm test
 
 It closes the connection at one read, write or commit, then at the next, until
 each different one had its turn or the time is up (`--budget`, 10 minutes).
-Database migrations, and calls that change from run to run, are left out.
+Left out are changes to the tables themselves (such as `CREATE TABLE`), the
+bookkeeping of migration tools, and calls that differ from run to run.
 
 ### How do I find retries that insert the same row twice?
 
