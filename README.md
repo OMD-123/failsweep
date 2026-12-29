@@ -25,6 +25,7 @@ failsweep -- npm test        # or pytest, go test ./..., or any other test comma
 [Example](#example-a-retry-that-charges-a-customer-twice) ·
 [Install](#install) ·
 [Quick start](#quick-start) ·
+[Failures it causes](#failures-it-causes) ·
 [What it finds](#what-it-finds) ·
 [GitHub Actions](#run-it-in-ci-with-github-actions) ·
 [Questions](#questions) ·
@@ -173,8 +174,9 @@ Run your normal tests through failsweep, with only that failure:
 failsweep --faults drop -- npm test
 ```
 
-It closes the connection at one statement, then at the next, until every
-different statement had its turn or the time is up (`--budget`, 10 minutes).
+It closes the connection at one read, write or commit, then at the next, until
+each different one had its turn or the time is up (`--budget`, 10 minutes).
+Database migrations, and calls that change from run to run, are left out.
 
 ### How do I find retries that insert the same row twice?
 
@@ -186,7 +188,7 @@ reports a duplicate write.
 
 It is the same idea, made small: chaos testing for one program and its database,
 on your computer or in CI, long before production. Nothing is random, so you can
-run every finding again with `failsweep replay`.
+run every finding again with `failsweep replay ID`.
 
 ### Which drivers and ORMs does it work with?
 

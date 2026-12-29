@@ -6,8 +6,9 @@ change in your code and no new tests.
 1. **It runs each test twice, normally.** It writes down every statement, with
    the values removed, and how many rows were saved. Anything that differs
    between the two runs is left out, so that random behaviour proves nothing.
-2. **It makes a list of failures.** Each different statement gets one try per
-   kind of failure, even if many tests run it.
+2. **It makes a list of failures.** Each different read, write and commit gets one
+   try per kind of failure that fits it, even if many tests run it. Migrations are
+   left out.
 3. **It runs the test again for each failure**, and makes that one call fail.
    Every other call works normally.
 4. **It compares** the saved rows, the result of the test and what the test
