@@ -79,14 +79,23 @@ The code is in [examples/go-shop](examples/go-shop).
 
 ## Install
 
+On Linux or macOS, run the [install script](scripts/install.sh). It downloads
+the release for your OS and processor, checks its SHA-256 sum, and puts the
+binary in `/usr/local/bin` if that is writable, or in `~/.local/bin`:
+
+```
+curl -fsSL https://raw.githubusercontent.com/OMD-123/failsweep/main/scripts/install.sh | sh
+```
+
+Set `FAILSWEEP_INSTALL_DIR` to install somewhere else, or `FAILSWEEP_VERSION`
+to choose a release tag. On Windows, or to install by hand, download one file
+from the [releases](https://github.com/OMD-123/failsweep/releases).
+
 With Go 1.24 or newer:
 
 ```
 go install github.com/OMD-123/failsweep@latest
 ```
-
-Or download one file for Linux, macOS or Windows from the
-[releases](https://github.com/OMD-123/failsweep/releases).
 
 ## Quick start
 
