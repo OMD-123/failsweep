@@ -20,11 +20,15 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test ./...
-      - if: runner.os == 'Linux'
-        run: |
-          test -z "$(gofmt -l .)"
-          go test -race ./...
-          go test -fuzz FuzzParse -fuzztime 20s ./internal/sqltext
+      - name: Formatting
+        if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l .)"
+      - name: Race detector
+        if: runner.os == 'Linux'
+        run: go test -race ./...
+      - name: Random SQL
+        if: runner.os == 'Linux'
+        run: go test -fuzz FuzzParse -fuzztime 20s ./internal/sqltext
 
   postgres:
     runs-on: ubuntu-latest

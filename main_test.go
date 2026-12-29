@@ -29,6 +29,11 @@ func shop(test string) int {
 		os.Stdout.WriteString("TestRetry\nTestSafe\nok shop 0.1s\n")
 		return 0
 	}
+	if test == "broken" {
+		os.Stdout.WriteString("building shop\n")
+		os.Stderr.WriteString("shop.go is missing\n")
+		return 1
+	}
 	u, err := url.Parse(os.Getenv("DATABASE_URL"))
 	if err != nil || test == "TestNothing" {
 		return 0
@@ -139,6 +144,22 @@ func TestCommandLine(t *testing.T) {
 	out := expect(t, exitTrouble, "no database calls", test("TestNothing")...)
 	if !strings.Contains(out, "failsweep set these variables: DATABASE_URL, PGHOST, PGPORT") {
 		t.Errorf("got:\n%s", out)
+	}
+}
+
+// A list command that fails shows everything that it printed.
+func TestBrokenList(t *testing.T) {
+	project(t)
+	me := []string{os.Args[0], "shop"}
+	cfg := settings.Config{Command: append(me, "{test}"), List: append(me, "broken"), ListMatch: "^Test"}
+	if err := cfg.Save(settings.FileName); err != nil {
+		t.Fatal(err)
+	}
+	out := expect(t, exitTrouble, "cannot list the tests")
+	for _, words := range []string{"building shop", "shop.go is missing", "exit status 1"} {
+		if !strings.Contains(out, words) {
+			t.Errorf("the message lacks %q:\n%s", words, out)
+		}
 	}
 }
 

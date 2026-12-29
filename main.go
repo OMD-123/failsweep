@@ -350,8 +350,9 @@ func listTests(ctx context.Context, cfg settings.Config) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, cfg.List[0], cfg.List[1:]...)
-	var stdout, all bytes.Buffer
-	cmd.Stdout, cmd.Stderr = io.MultiWriter(&stdout, &all), &all
+	// Two buffers: both are written at the same time.
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	cmd.WaitDelay = 3 * time.Second
 	err := cmd.Run()
 	names, err2 := settings.Names(stdout.String(), cfg.ListMatch)
@@ -363,7 +364,7 @@ func listTests(ctx context.Context, cfg settings.Config) ([]string, error) {
 		if err != nil {
 			why = err.Error()
 		}
-		tail := strings.TrimSpace(all.String())
+		tail := strings.TrimSpace(stdout.String() + "\n" + stderr.String())
 		return nil, fmt.Errorf("cannot list the tests with %q: %s\n%s", strings.Join(cfg.List, " "), why, tail[max(0, len(tail)-1500):])
 	}
 	return names, nil
