@@ -32,6 +32,8 @@ failsweep -- npm test        # or pytest, go test ./..., or any other test comma
 [Limits](#know-its-limits) ·
 [Compared with Toxiproxy](#compared-with-toxiproxy-and-other-tools)
 
+![failsweep finding and replaying a duplicate write caused by a lost commit reply](docs/img/demo.gif)
+
 ## Example: a retry that charges a customer twice
 
 This code tries again when the connection breaks. It looks careful, and its
