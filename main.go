@@ -1,6 +1,12 @@
-// Command failsweep finds out what a program does when its database fails. It
-// runs the program's own tests again and again, each time with one database
-// call failing.
+// Command failsweep is a Postgres fault injection tool for the tests that you
+// already have. It runs them again and again, each time with one database call
+// failing, and reports duplicate writes, lost data, crashes, hangs and errors
+// that are ignored or hidden.
+//
+//	failsweep -- go test ./...
+//
+// It works with programs in any language. See
+// https://github.com/OMD-123/failsweep for examples and settings.
 package main
 
 import (

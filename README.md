@@ -1,18 +1,37 @@
-# failsweep
+# failsweep: Postgres fault injection for the tests you already have
 
-**Find out what your program does when its database fails, before your users do.**
+[![CI](https://github.com/OMD-123/failsweep/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OMD-123/failsweep/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/OMD-123/failsweep)](https://github.com/OMD-123/failsweep/releases)
+[![Go Reference](https://pkg.go.dev/badge/github.com/OMD-123/failsweep.svg)](https://pkg.go.dev/github.com/OMD-123/failsweep)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Your tests check that everything works when nothing goes wrong. failsweep runs
-those same tests again and again, and each time it makes **one** Postgres call
-fail. Then it tells you where your program saves something twice, loses data
-without a word, crashes, or waits for ever.
+**Find out what your app does when PostgreSQL fails, before your users do.**
+
+failsweep runs your existing integration tests again and again, and each time it
+makes **one** database call fail: a dropped connection, a lost `COMMIT` reply, a
+statement timeout, or no answer at all. Then it tells you where your code saves
+something twice, loses data without a word, crashes, or hangs.
+
+```
+go install github.com/OMD-123/failsweep@latest
+failsweep -- npm test        # or pytest, go test ./..., or any other test command
+```
 
 - **No new tests and no change in your code.** It is a small proxy between your tests and your database.
-- **Any language.** It understands the Postgres protocol, not your framework.
+- **Any language.** It understands the Postgres protocol, not your framework. Tried with Go, TypeScript, JavaScript and Python.
 - **Every problem is confirmed** by a second run before you see it.
 - **One file, no dependencies, nothing sent to anyone.**
 
-## Example
+[Example](#example-a-retry-that-charges-a-customer-twice) ·
+[Install](#install) ·
+[Quick start](#quick-start) ·
+[What it finds](#what-it-finds) ·
+[GitHub Actions](#run-it-in-ci-with-github-actions) ·
+[Questions](#questions) ·
+[Limits](#know-its-limits) ·
+[Compared with Toxiproxy](#compared-with-toxiproxy-and-other-tools)
+
+## Example: a retry that charges a customer twice
 
 This code tries again when the connection breaks. It looks careful, and its
 test passes:
@@ -66,7 +85,7 @@ go install github.com/OMD-123/failsweep@latest
 Or download one file for Linux, macOS or Windows from the
 [releases](https://github.com/OMD-123/failsweep/releases).
 
-## Use
+## Quick start
 
 You need tests that use a Postgres database on your own computer. Put
 `failsweep --` in front of the command that runs them:
@@ -105,6 +124,15 @@ By default it stops after 10 minutes, with the most dangerous failures tried
 first. `failsweep help` lists all flags, and [docs/settings.md](docs/settings.md)
 explains the settings.
 
+## Failures it causes
+
+| Failure | What happens | In real life |
+|---|---|---|
+| `drop` | The connection closes before the database gets the call | A restart, a failover, a network fault |
+| `lost-reply` | The database does the work, but the answer never arrives | The same, a moment later |
+| `error` | "canceling statement due to statement timeout" | A slow or overloaded database |
+| `hang` | No answer ever comes | A lock, or a network that swallows packets |
+
 ## What it finds
 
 | Finding | What it means |
@@ -120,7 +148,7 @@ A test that fails with a clear error is *not* a finding. That is what should
 happen. [docs/how-it-works.md](docs/how-it-works.md) explains the failures and
 how each finding is noticed.
 
-## In CI
+## Run it in CI with GitHub Actions
 
 failsweep ends with exit code 1 when there are findings, and writes a summary
 in GitHub Actions by itself:
@@ -134,6 +162,40 @@ in GitHub Actions by itself:
 
 To start in an existing project, use `--fail-on serious` (duplicate writes, lost
 data and crashes) or `--fail-on never`.
+
+## Questions
+
+### How do I test what my app does when the database connection drops?
+
+Run your normal tests through failsweep, with only that failure:
+
+```
+failsweep --faults drop -- npm test
+```
+
+It closes the connection at one statement, then at the next, until every
+different statement had its turn or the time is up (`--budget`, 10 minutes).
+
+### How do I find retries that insert the same row twice?
+
+Use `--faults lost-reply`. The database commits, and your program never hears
+about it. A retry that is not idempotent then saves a second row, and failsweep
+reports a duplicate write.
+
+### Is this chaos engineering?
+
+It is the same idea, made small: chaos testing for one program and its database,
+on your computer or in CI, long before production. Nothing is random, so you can
+run every finding again with `failsweep replay`.
+
+### Which drivers and ORMs does it work with?
+
+Any that speak the normal Postgres protocol. It has run with pgx and GORM (Go),
+node-postgres and Drizzle (TypeScript) and pg8000 (Python).
+
+### Does it work with MySQL, SQLite or MongoDB?
+
+No, only with PostgreSQL.
 
 ## Know its limits
 
@@ -162,17 +224,26 @@ TypeScript, without changing their code:
 
 So do not expect a long list. Expect a few places that no other test shows you.
 
-## Compared with other tools
+## Compared with Toxiproxy and other tools
 
-[Toxiproxy](https://github.com/Shopify/toxiproxy) also breaks connections, for
-any protocol. You choose each failure and write a test for it. failsweep knows
-which statement it breaks, chooses the failures itself, and judges the result
-without new tests. If you need slow networks, or something other than Postgres,
-use Toxiproxy.
+| | failsweep | [Toxiproxy](https://github.com/Shopify/toxiproxy) | [pg-faults](https://github.com/mnevfel/pg-faults) |
+|---|---|---|---|
+| Who chooses the failures | failsweep tries them one by one | You | You, with rules |
+| Who judges the result | failsweep compares it with a normal run | A test that you write | A test that you write |
+| Knows SQL statements | Yes | No | Yes |
+| Can make a connection slow | No | Yes | Yes |
+| Works with more than Postgres | No | Yes, anything over TCP | No |
+
+Use Toxiproxy for slow networks, or for something other than Postgres. If you
+want to test one exact failure with your own check, a rule in pg-faults fits
+better. For browser tests with stand-ins for services such as Stripe, look at
+[danwo](https://danwo.dev).
 
 ## Help
 
-Bug reports are welcome, and false alarms count as bugs. See
+Did failsweep find something, or miss something? Please
+[open an issue](https://github.com/OMD-123/failsweep/issues). False alarms count
+as bugs. If it helped you, a star helps other people find it. See
 [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems
 [in private](SECURITY.md).
 
