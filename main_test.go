@@ -163,6 +163,12 @@ func TestBrokenList(t *testing.T) {
 	}
 }
 
+func TestNoColorFlag(t *testing.T) {
+	project(t)
+	expect(t, exitClean, "do not color the output", "-no-color", "--help")
+	expect(t, exitTrouble, "no result yet", "replay", "-no-color", "12345678")
+}
+
 func TestMistakes(t *testing.T) {
 	project(t)
 	expect(t, exitClean, "failsweep init", "help")
