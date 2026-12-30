@@ -20,7 +20,6 @@ fail() {
 }
 
 command -v curl >/dev/null 2>&1 || fail "curl is required"
-command -v tar >/dev/null 2>&1 || fail "tar is required"
 
 os=$(uname -s)
 case "$os" in
@@ -29,6 +28,12 @@ case "$os" in
 	MINGW*|MSYS*|CYGWIN*) os=windows ;;
 	*) fail "unsupported operating system: $os" ;;
 esac
+
+if [ "$os" = windows ]; then
+	command -v unzip >/dev/null 2>&1 || fail "unzip is required on Windows"
+else
+	command -v tar >/dev/null 2>&1 || fail "tar is required"
+fi
 
 arch=$(uname -m)
 case "$arch" in
@@ -77,7 +82,6 @@ if [ "$os" = windows ]; then binary=failsweep.exe; fi
 
 mkdir -p "$tmp/unpacked"
 if [ "$os" = windows ]; then
-	command -v unzip >/dev/null 2>&1 || fail "unzip is required on Windows"
 	unzip -q "$tmp/$archive" -d "$tmp/unpacked" || fail "could not unpack $archive"
 else
 	tar -xzf "$tmp/$archive" -C "$tmp/unpacked" || fail "could not unpack $archive"

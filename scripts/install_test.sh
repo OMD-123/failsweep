@@ -25,8 +25,10 @@ archive=$name.tar.gz
 
 make_release() {
 	dir=$1
+	output=${2:-fake failsweep}
+	rm -rf "$tmp/work/$name"
 	mkdir -p "$dir" "$tmp/work/$name"
-	printf '#!/bin/sh\necho "fake failsweep"\n' >"$tmp/work/$name/failsweep"
+	printf '#!/bin/sh\necho "%s"\n' "$output" >"$tmp/work/$name/failsweep"
 	chmod 755 "$tmp/work/$name/failsweep"
 	tar -C "$tmp/work/$name" -czf "$dir/$archive" .
 	if command -v sha256sum >/dev/null 2>&1; then
@@ -48,14 +50,15 @@ got=$("$tmp/bin/failsweep")
 [ "$got" = "fake failsweep" ] || { echo "unexpected binary output: $got"; exit 1; }
 
 versioned="$tmp/release/download/v0.1.0"
-mkdir -p "$versioned"
-cp "$latest/$archive" "$latest/checksums.txt" "$versioned/"
+make_release "$versioned" "fake failsweep 0.1.0"
 
 FAILSWEEP_BASE_URL="file://$tmp/release" \
 	FAILSWEEP_VERSION=0.1.0 \
 	FAILSWEEP_INSTALL_DIR="$tmp/bin-versioned" \
 	sh "$root/scripts/install.sh" >"$tmp/output-versioned"
 [ -x "$tmp/bin-versioned/failsweep" ] || { echo "versioned binary was not installed"; exit 1; }
+got_versioned=$("$tmp/bin-versioned/failsweep")
+[ "$got_versioned" = "fake failsweep 0.1.0" ] || { echo "unexpected versioned binary output: $got_versioned"; exit 1; }
 
 bad="$tmp/bad/latest/download"
 make_release "$bad"

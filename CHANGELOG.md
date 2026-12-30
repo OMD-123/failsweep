@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- One-line install script that checks release SHA-256 sums
+
 ## 0.1.0 (2026-12-29)
 
 First version.
@@ -10,4 +14,3 @@ First version.
 - `--port` for projects that keep the database address in a file
 - `init`, `replay` and `accept`
 - Text, JSON and Markdown results, and a summary in GitHub Actions
-- One-line install script that checks release SHA-256 sums

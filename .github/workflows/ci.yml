@@ -20,6 +20,9 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test ./...
+      - name: Install script
+        if: runner.os == 'Linux' || runner.os == 'macOS'
+        run: sh scripts/install_test.sh
       - name: Formatting
         if: runner.os == 'Linux'
         run: test -z "$(gofmt -l .)"
