@@ -91,7 +91,7 @@ func (t *Text) paint(color, s string) string {
 }
 
 func (t *Text) verdict(v sweep.Verdict, s string) string {
-	if v == sweep.DuplicateWrite || v == sweep.SilentLoss {
+	if v.IsSerious() {
 		return t.paint(red, s)
 	}
 	return s

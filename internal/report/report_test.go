@@ -124,12 +124,13 @@ func TestColor(t *testing.T) {
 func TestTextColor(t *testing.T) {
 	var out, found bytes.Buffer
 	r := sample()
+	r.Findings = append(r.Findings, finding(sweep.Crash, pgproxy.Drop, "select ?"))
 	r.Tries[0].Verdict = sweep.Handled
 	r.Tries[1].Verdict = sweep.Recovered
 	(&Text{Out: &out, Color: true}).Summary(r)
 	got := out.String()
 	has(t, got, "\x1b[31mDUPLICATE WRITE\x1b[0m", "\x1b[31mSILENT LOSS\x1b[0m",
-		"\x1b[32m1 handled, 1 recovered\x1b[0m")
+		"\x1b[31mCRASH\x1b[0m", "\x1b[32m1 handled, 1 recovered\x1b[0m")
 	for _, line := range strings.Split(got, "\n") {
 		if strings.Contains(line, "insert into") && strings.Contains(line, "\x1b") {
 			t.Errorf("SQL text should not be colored: %q", line)
@@ -138,6 +139,8 @@ func TestTextColor(t *testing.T) {
 	f := finding(sweep.DuplicateWrite, pgproxy.LostReply, "commit")
 	(&Text{Out: &found, Color: true}).Found(f)
 	has(t, found.String(), "\x1b[31mduplicate write\x1b[0m")
+	(&Text{Out: &found, Color: true}).Found(finding(sweep.Crash, pgproxy.Drop, "select ?"))
+	has(t, found.String(), "\x1b[31mcrash\x1b[0m")
 }
 
 func TestCallsColor(t *testing.T) {
