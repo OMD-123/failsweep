@@ -91,22 +91,26 @@ func TestColor(t *testing.T) {
 	t.Setenv("CI", "")
 	t.Setenv("TERM", "xterm")
 	t.Setenv("NO_COLOR", "")
-	term, err := os.Open(os.DevNull)
+	dev, err := os.Open(os.DevNull)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer term.Close()
-	if !Color(term, false) {
-		t.Error("a terminal without NO_COLOR should have color")
+	defer dev.Close()
+	if Color(dev, false) {
+		t.Error("a nonterminal character device should have no color")
 	}
-	if Color(term, true) {
-		t.Error("-no-color should turn color off")
+	// Exercise the positive case when run with an actual terminal.
+	if term, err := os.Open("/dev/tty"); err == nil {
+		defer term.Close()
+		if !Color(term, false) || Color(term, true) {
+			t.Error("a terminal should have color unless -no-color is set")
+		}
+		t.Setenv("NO_COLOR", "1")
+		if Color(term, false) {
+			t.Error("NO_COLOR should turn color off")
+		}
+		t.Setenv("NO_COLOR", "")
 	}
-	t.Setenv("NO_COLOR", "1")
-	if Color(term, false) {
-		t.Error("NO_COLOR should turn color off")
-	}
-	t.Setenv("NO_COLOR", "")
 	file, err := os.CreateTemp(t.TempDir(), "out")
 	if err != nil {
 		t.Fatal(err)

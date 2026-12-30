@@ -68,7 +68,7 @@ func Terminal(f *os.File) *os.File {
 // Color reports whether f should use color: it needs a terminal, NO_COLOR
 // unset and the flag off.
 func Color(f *os.File, noColor bool) bool {
-	return !noColor && os.Getenv("NO_COLOR") == "" && Terminal(f) != nil
+	return !noColor && os.Getenv("NO_COLOR") == "" && Terminal(f) != nil && isTerminal(f)
 }
 
 func (t *Text) clear() {
