@@ -117,7 +117,8 @@ failsweep --db postgres://me:secret@localhost:5432/shop_test -- npm test
 
 Every failure is one more run of your tests, so run one test at a time if you
 can. This writes a `failsweep.json` that does so for Go, Vitest, Jest, pytest
-and Cargo:
+and Cargo. For Maven projects with a `pom.xml`, it runs the whole suite with
+`mvn test` for each failure:
 
 ```
 failsweep init

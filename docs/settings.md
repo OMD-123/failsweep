@@ -2,8 +2,9 @@
 
 failsweep works without any settings: `failsweep -- your test command`. A file
 called `failsweep.json` saves typing, and `failsweep init` writes one for Go,
-Vitest, Jest, pytest, Cargo, Django and RSpec projects.
-It has been tried with Go, Vitest, Jest and pytest. The others follow
+Vitest, Jest, pytest, Cargo, Maven, Django and RSpec projects. A `pom.xml` in the
+current directory selects `mvn test`, which runs the whole suite for each failure.
+It has been tried with Go, Vitest, Jest, pytest and Maven. The others follow
 their documentation, so please open an issue if one does not work.
 
 ```json

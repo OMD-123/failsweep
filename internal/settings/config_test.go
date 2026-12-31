@@ -85,11 +85,15 @@ func TestDetect(t *testing.T) {
 		{"tests/conftest.py", "", "pytest"},
 		{"manage.py", "", "Django"},
 		{"Cargo.toml", "", "cargo test"},
+		{"pom.xml", "<project/>", "Maven"},
 		{"README.md", "", ""},
 	} {
 		dir := t.TempDir()
 		write(t, filepath.Join(dir, c.file), c.text)
 		got, tool, err := Detect(dir)
+		if c.file == "pom.xml" && !reflect.DeepEqual(got.Command, []string{"mvn", "test"}) {
+			t.Errorf("pom.xml: got command %q, want [mvn test]", got.Command)
+		}
 		if tool != c.want || (err != nil) != (c.want == "") || c.want != "" && len(got.Command) == 0 {
 			t.Errorf("%s %s: got %q, %v", c.file, c.text, tool, err)
 		}
