@@ -41,6 +41,10 @@ In this order:
 4. the files `.env.test.local`, `.env.test`, `.env.testing`, `.env.local`, `.env`
 5. `localhost:5432`
 
+In `.env` files, failsweep expands only `${NAME}` outside single quotes, looking
+first in the environment and then on earlier lines in the file, leaving unknown
+names unchanged.
+
 For the tests, every variable that holds this address is changed to the address
 of failsweep. So are pairs such as `DB_HOST` and `DB_PORT`, and `PGHOST` and
 `PGPORT`. Your files are never changed.

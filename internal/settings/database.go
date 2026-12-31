@@ -56,6 +56,7 @@ var (
 	reDSNHost = regexp.MustCompile(`(?i)(^|[;\s])(host)=([^;\s]+)`)
 	reDSNPort = regexp.MustCompile(`(?i)(^|[;\s])(port)=(\d+)`)
 	reDSNSSL  = regexp.MustCompile(`(?i)(^|[;\s])(ssl ?mode)=([^;\s]+)`)
+	reEnvVar  = regexp.MustCompile(`\$\{[A-Za-z_]\w*\}`)
 )
 
 // parse reads the host and the port from a URL such as
@@ -233,6 +234,17 @@ func readEnvFile(path string) []string {
 		return nil
 	}
 	defer f.Close()
+	values := map[string]string{}
+	expand := func(ref string) string {
+		name := ref[2 : len(ref)-1]
+		if v, ok := os.LookupEnv(name); ok {
+			return v
+		}
+		if v, ok := values[name]; ok {
+			return v
+		}
+		return ref
+	}
 	var out []string
 	for sc := bufio.NewScanner(f); sc.Scan(); {
 		line := strings.TrimPrefix(strings.TrimSpace(sc.Text()), "export ")
@@ -240,15 +252,22 @@ func readEnvFile(path string) []string {
 		if !ok || strings.HasPrefix(line, "#") {
 			continue
 		}
+		k = strings.TrimSpace(k)
 		v = strings.TrimSpace(v)
+		singleQuoted := false
 		if len(v) > 1 && (v[0] == '"' || v[0] == '\'') {
 			if end := strings.IndexByte(v[1:], v[0]); end >= 0 {
+				singleQuoted = v[0] == '\''
 				v = v[1 : end+1]
 			}
 		} else if i := strings.Index(v, " #"); i >= 0 {
 			v = strings.TrimSpace(v[:i])
 		}
-		out = append(out, strings.TrimSpace(k)+"="+v)
+		if !singleQuoted {
+			v = reEnvVar.ReplaceAllStringFunc(v, expand)
+		}
+		values[k] = v
+		out = append(out, k+"="+v)
 	}
 	return out
 }
