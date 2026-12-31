@@ -2,6 +2,7 @@ package report
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -83,6 +84,81 @@ func TestEveryVerdictHasAdvice(t *testing.T) {
 		if a := advices[v]; a.title == "" || a.means == "" || a.fix == "" {
 			t.Errorf("%s has no advice", v)
 		}
+	}
+}
+
+func TestColor(t *testing.T) {
+	t.Setenv("CI", "")
+	t.Setenv("TERM", "xterm")
+	t.Setenv("NO_COLOR", "")
+	dev, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dev.Close()
+	if Color(dev, false) {
+		t.Error("a nonterminal character device should have no color")
+	}
+	// Exercise the positive case when run with an actual terminal.
+	if term, err := os.Open("/dev/tty"); err == nil {
+		defer term.Close()
+		if !Color(term, false) || Color(term, true) {
+			t.Error("a terminal should have color unless -no-color is set")
+		}
+		t.Setenv("NO_COLOR", "1")
+		if Color(term, false) {
+			t.Error("NO_COLOR should turn color off")
+		}
+		t.Setenv("NO_COLOR", "")
+	}
+	file, err := os.CreateTemp(t.TempDir(), "out")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if Color(file, false) {
+		t.Error("a file should have no color")
+	}
+}
+
+func TestTextColor(t *testing.T) {
+	var out, found bytes.Buffer
+	r := sample()
+	r.Findings = append(r.Findings, finding(sweep.Crash, pgproxy.Drop, "select ?"))
+	r.Tries[0].Verdict = sweep.Handled
+	r.Tries[1].Verdict = sweep.Recovered
+	(&Text{Out: &out, Color: true}).Summary(r)
+	got := out.String()
+	has(t, got, "\x1b[31mDUPLICATE WRITE\x1b[0m", "\x1b[31mSILENT LOSS\x1b[0m",
+		"\x1b[31mCRASH\x1b[0m", "\x1b[32m1 handled, 1 recovered\x1b[0m")
+	for _, line := range strings.Split(got, "\n") {
+		if strings.Contains(line, "insert into") && strings.Contains(line, "\x1b") {
+			t.Errorf("SQL text should not be colored: %q", line)
+		}
+	}
+	f := finding(sweep.DuplicateWrite, pgproxy.LostReply, "commit")
+	(&Text{Out: &found, Color: true}).Found(f)
+	has(t, found.String(), "\x1b[31mduplicate write\x1b[0m")
+	(&Text{Out: &found, Color: true}).Found(finding(sweep.Crash, pgproxy.Drop, "select ?"))
+	has(t, found.String(), "\x1b[31mcrash\x1b[0m")
+}
+
+func TestCallsColor(t *testing.T) {
+	var out bytes.Buffer
+	calls := []pgproxy.Call{
+		{Conn: 3, Shape: "commit", Tag: "COMMIT", Injected: pgproxy.LostReply},
+		{Conn: 4, Shape: "insert into charges values (?)", Tag: "INSERT 0 1"},
+	}
+	(&Text{Out: &out, Color: true}).Calls(calls)
+	got := out.String()
+	has(t, got, "\x1b[31mCOMMIT, but THE ANSWER WAS LOST\x1b[0m")
+	for _, line := range strings.Split(strings.TrimSpace(got), "\n") {
+		if strings.Contains(line, "insert into") && strings.Contains(line, "\x1b") {
+			t.Errorf("SQL text should not be colored: %q", line)
+		}
+	}
+	if strings.Contains(got, "\x1b[31mcommit") {
+		t.Errorf("SQL text should not be colored:\n%s", got)
 	}
 }
 

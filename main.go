@@ -138,6 +138,15 @@ func newFlags(name string, errs io.Writer) *flag.FlagSet {
 	return f
 }
 
+// newText makes the text report for out. Color is on only for a terminal.
+func newText(out io.Writer, noColor bool) *report.Text {
+	text := &report.Text{Out: out}
+	if f, ok := out.(*os.File); ok {
+		text.Color = report.Color(f, noColor)
+	}
+	return text
+}
+
 // bench is everything that is ready to run tests.
 type bench struct {
 	cfg     settings.Config
@@ -219,6 +228,7 @@ func sweepTests(ctx context.Context, args []string, out, errs io.Writer) (int, e
 	failOn := f.String("fail-on", "any", "which findings give exit code 1: any, serious or never")
 	jsonFile := f.String("json", "", "also write the result to this `file`")
 	markdown := f.String("markdown", "", "also write a summary to this `file`")
+	noColor := f.Bool("no-color", false, "do not color the output")
 	if err := f.Parse(args); err != nil {
 		return exitClean, helpOr(err)
 	}
@@ -270,7 +280,7 @@ func sweepTests(ctx context.Context, args []string, out, errs io.Writer) (int, e
 		}
 	}
 
-	text := &report.Text{Out: out}
+	text := newText(out, *noColor)
 	if e, ok := errs.(*os.File); ok {
 		text.Live = report.Terminal(e)
 	}
@@ -517,6 +527,7 @@ func replay(ctx context.Context, args []string, out, errs io.Writer) (int, error
 	f := newFlags("failsweep replay ID", errs)
 	var o options
 	o.add(f)
+	noColor := f.Bool("no-color", false, "do not color the output")
 	id, err := flagsAnywhere(f, args)
 	if err != nil {
 		return exitClean, err
@@ -533,7 +544,7 @@ func replay(ctx context.Context, args []string, out, errs io.Writer) (int, error
 		return 0, err
 	}
 	defer b.proxy.Close()
-	text := &report.Text{Out: out}
+	text := newText(out, *noColor)
 	s := &sweep.Sweep{Command: last.Command, Env: b.env, Proxy: b.proxy, Patience: 4, Longest: 10 * time.Minute}
 	got, err := s.Replay(ctx, x)
 	if err != nil {

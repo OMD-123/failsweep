@@ -43,10 +43,16 @@ var faults = map[pgproxy.Fault]string{
 	pgproxy.Hang:      "the database never answered",
 }
 
+const (
+	red   = "\x1b[31m"
+	green = "\x1b[32m"
+)
+
 // Text prints progress and results for people.
 type Text struct {
-	Out  io.Writer
-	Live *os.File // shows a line that keeps changing; nil turns it off
+	Out   io.Writer
+	Live  *os.File // shows a line that keeps changing; nil turns it off
+	Color bool     // color the results; on only for a terminal
 
 	live bool
 }
@@ -59,6 +65,12 @@ func Terminal(f *os.File) *os.File {
 	return f
 }
 
+// Color reports whether f should use color: it needs a terminal, NO_COLOR
+// unset and the flag off.
+func Color(f *os.File, noColor bool) bool {
+	return !noColor && os.Getenv("NO_COLOR") == "" && Terminal(f) != nil && isTerminal(f)
+}
+
 func (t *Text) clear() {
 	if t.live {
 		fmt.Fprintf(t.Live, "\r%78s\r", "")
@@ -69,6 +81,20 @@ func (t *Text) clear() {
 func (t *Text) printf(format string, a ...any) {
 	t.clear()
 	fmt.Fprintf(t.Out, format, a...)
+}
+
+func (t *Text) paint(color, s string) string {
+	if !t.Color {
+		return s
+	}
+	return color + s + "\x1b[0m"
+}
+
+func (t *Text) verdict(v sweep.Verdict, s string) string {
+	if v.IsSerious() {
+		return t.paint(red, s)
+	}
+	return s
 }
 
 // Test is part of sweep.Log.
@@ -101,13 +127,14 @@ func (t *Text) Found(f sweep.Finding) {
 	if f.Accepted != "" {
 		mark = " (accepted)"
 	}
-	t.printf("  found %s  %s%s\n", f.ID, strings.ToLower(advices[f.Verdict].title), mark)
+	title := strings.ToLower(advices[f.Verdict].title)
+	t.printf("  found %s  %s%s\n", f.ID, t.verdict(f.Verdict, title), mark)
 }
 
 // Finding explains one finding.
 func (t *Text) Finding(n int, f sweep.Finding) {
 	a := advices[f.Verdict]
-	t.printf("\n%d. %s  %s\n", n, a.title, f.ID)
+	t.printf("\n%d. %s  %s\n", n, t.verdict(f.Verdict, a.title), f.ID)
 	line := func(name, text string) { fmt.Fprintf(t.Out, "   %-8s %s\n", name, text) }
 	if f.Test != "" {
 		line("test", f.Test)
@@ -130,7 +157,10 @@ func (t *Text) Summary(r *sweep.Report) {
 		t.Finding(i+1, f)
 	}
 	t.printf("\n%s\n", headline(r, len(fresh), len(accepted)))
-	for _, n := range details(r) {
+	for i, n := range details(r) {
+		if i == 0 { // how many failures were handled or recovered
+			n = t.paint(green, n)
+		}
 		fmt.Fprintf(t.Out, "  %s\n", n)
 	}
 	if len(fresh) > 0 {
@@ -237,7 +267,7 @@ func (t *Text) Calls(calls []pgproxy.Call) {
 		end := c.Tag
 		switch {
 		case c.Injected == pgproxy.LostReply:
-			end = c.Tag + ", but THE ANSWER WAS LOST"
+			end = t.paint(red, c.Tag+", but THE ANSWER WAS LOST")
 		case c.Injected != pgproxy.None:
 			end = "FAILED HERE (" + string(c.Injected) + ")"
 		case c.ErrCode != "":

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - One-line install script that checks release SHA-256 sums
+- Color in the text report at a terminal, off with NO_COLOR or -no-color
 
 ## 0.1.0 (2026-12-29)
 
