@@ -130,7 +130,7 @@ func TestDetectUV(t *testing.T) {
 	if tool != "Django" {
 		t.Fatalf("tool with uv.lock and manage.py = %q, want Django", tool)
 	}
-	if want := []string{"python", "manage.py", "test", "--keepdb"}; !reflect.DeepEqual(got.Command, want) {
+	if want := []string{"uv", "run", "python", "manage.py", "test", "--keepdb"}; !reflect.DeepEqual(got.Command, want) {
 		t.Errorf("command with uv.lock and manage.py = %#v, want %#v", got.Command, want)
 	}
 

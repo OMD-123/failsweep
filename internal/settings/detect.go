@@ -38,7 +38,11 @@ func Detect(dir string) (Config, string, error) {
 			List:    words("cargo test -- --list"), ListMatch: "^(?P<name>.+): test$",
 		}, "cargo test", nil
 	case has("manage.py"):
-		return Config{Command: words("python manage.py test --keepdb")}, "Django", nil
+		command := "python manage.py test --keepdb"
+		if has("uv.lock") {
+			command = "uv run python manage.py test --keepdb"
+		}
+		return Config{Command: words(command)}, "Django", nil
 	case has("uv.lock"):
 		return Config{
 			Command: words("uv run pytest -q {test}"),
