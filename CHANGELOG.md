@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `failsweep init` detects Maven projects by `pom.xml` and sets the command to `mvn test`
+
 ## 0.2.0 (2026-12-31)
 
 - Color in the text report at a terminal, off with `NO_COLOR` or `--no-color`

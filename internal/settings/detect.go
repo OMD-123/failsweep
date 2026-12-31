@@ -47,6 +47,8 @@ func Detect(dir string) (Config, string, error) {
 		return Config{Command: words("python manage.py test --keepdb")}, "Django", nil
 	case has("Gemfile") && has("spec"):
 		return Config{Command: words("bundle exec rspec")}, "RSpec", nil
+	case has("pom.xml"):
+		return Config{Command: words("mvn test")}, "Maven", nil
 	}
 	return Config{}, "", ErrUnknownProject
 }
