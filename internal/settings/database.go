@@ -164,7 +164,7 @@ func FindDatabase(given, dir string, env []string) (Database, error) {
 		return d, nil
 	}
 	for _, name := range envFiles {
-		vars := readEnvFile(filepath.Join(dir, name))
+		vars := readEnvFile(filepath.Join(dir, name), env)
 		if d, ok := pick(vars); ok {
 			d.From += " in " + name
 			d.vars = map[string]string{}
@@ -228,7 +228,7 @@ func lookup(env []string, name string) string {
 	return value
 }
 
-func readEnvFile(path string) []string {
+func readEnvFile(path string, env []string) []string {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil
@@ -237,7 +237,7 @@ func readEnvFile(path string) []string {
 	values := map[string]string{}
 	expand := func(ref string) string {
 		name := ref[2 : len(ref)-1]
-		if v, ok := os.LookupEnv(name); ok {
+		if v := lookup(env, name); v != "" {
 			return v
 		}
 		if v, ok := values[name]; ok {

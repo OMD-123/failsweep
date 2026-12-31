@@ -88,8 +88,7 @@ LITERAL='${FAILSWEEP_PORT}'
 	if got := find(""); got != "localhost:5433 DATABASE_URL in .env" {
 		t.Errorf("got %s", got)
 	}
-	t.Setenv("FAILSWEEP_PORT", "5434")
-	d, err := FindDatabase("", dir, nil)
+	d, err := FindDatabase("", dir, []string{"FAILSWEEP_PORT=5434"})
 	if err != nil {
 		t.Fatal(err)
 	}
