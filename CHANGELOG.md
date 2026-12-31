@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Color in plain Windows `cmd` and PowerShell windows too: failsweep switches
-  color codes on for the run and puts the console back as it was after
+  color codes on for the run and puts the console mode back afterwards.
 
 ## 0.2.0 (2026-12-31)
 
