@@ -98,3 +98,52 @@ func TestDetect(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestDetectUV(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "uv.lock"), "version = 1\n")
+
+	got, tool, err := Detect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tool != "uv" {
+		t.Fatalf("tool = %q, want uv", tool)
+	}
+	if want := []string{"uv", "run", "pytest", "-q", "{test}"}; !reflect.DeepEqual(got.Command, want) {
+		t.Errorf("command = %#v, want %#v", got.Command, want)
+	}
+	if want := []string{"uv", "run", "pytest", "--collect-only", "-q"}; !reflect.DeepEqual(got.List, want) {
+		t.Errorf("list = %#v, want %#v", got.List, want)
+	}
+	if got.ListMatch != "::" {
+		t.Errorf("listMatch = %q, want ::", got.ListMatch)
+	}
+
+	dir = t.TempDir()
+	write(t, filepath.Join(dir, "uv.lock"), "version = 1\n")
+	write(t, filepath.Join(dir, "manage.py"), "")
+	got, tool, err = Detect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tool != "Django" {
+		t.Fatalf("tool with uv.lock and manage.py = %q, want Django", tool)
+	}
+	if want := []string{"uv", "run", "python", "manage.py", "test", "--keepdb"}; !reflect.DeepEqual(got.Command, want) {
+		t.Errorf("command with uv.lock and manage.py = %#v, want %#v", got.Command, want)
+	}
+
+	dir = t.TempDir()
+	write(t, filepath.Join(dir, "pyproject.toml"), "[tool.pytest.ini_options]\n")
+	got, tool, err = Detect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tool != "pytest" {
+		t.Fatalf("tool without uv.lock = %q, want pytest", tool)
+	}
+	if want := []string{"python", "-m", "pytest", "-q", "{test}"}; !reflect.DeepEqual(got.Command, want) {
+		t.Errorf("command without uv.lock = %#v, want %#v", got.Command, want)
+	}
+}

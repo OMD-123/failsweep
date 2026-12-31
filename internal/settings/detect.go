@@ -37,14 +37,23 @@ func Detect(dir string) (Config, string, error) {
 			Command: words("cargo test -- --exact {test}"),
 			List:    words("cargo test -- --list"), ListMatch: "^(?P<name>.+): test$",
 		}, "cargo test", nil
+	case has("manage.py"):
+		command := "python manage.py test --keepdb"
+		if has("uv.lock") {
+			command = "uv run python manage.py test --keepdb"
+		}
+		return Config{Command: words(command)}, "Django", nil
+	case has("uv.lock"):
+		return Config{
+			Command: words("uv run pytest -q {test}"),
+			List:    words("uv run pytest --collect-only -q"), ListMatch: "::",
+		}, "uv", nil
 	case has("pytest.ini"), has("conftest.py"), has("tests/conftest.py"),
 		mentions("pytest", "pyproject.toml", "setup.cfg", "tox.ini", "requirements.txt", "requirements-dev.txt", "dev-requirements.txt"):
 		return Config{
 			Command: words("python -m pytest -q {test}"),
 			List:    words("python -m pytest --collect-only -q"), ListMatch: "::",
 		}, "pytest", nil
-	case has("manage.py"):
-		return Config{Command: words("python manage.py test --keepdb")}, "Django", nil
 	case has("Gemfile") && has("spec"):
 		return Config{Command: words("bundle exec rspec")}, "RSpec", nil
 	}

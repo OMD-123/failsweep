@@ -14,7 +14,7 @@ something twice, loses data without a word, crashes, or hangs.
 
 ```
 go install github.com/OMD-123/failsweep@latest
-failsweep -- npm test        # or pytest, go test ./..., or any other test command
+failsweep -- npm test        # or pytest, uv run pytest, go test ./..., or any other test command
 ```
 
 - **No new tests and no change in your code.** It is a small proxy between your tests and your database.
@@ -116,8 +116,8 @@ failsweep --db postgres://me:secret@localhost:5432/shop_test -- npm test
 ```
 
 Every failure is one more run of your tests, so run one test at a time if you
-can. This writes a `failsweep.json` that does so for Go, Vitest, Jest, pytest
-and Cargo:
+can. This writes a `failsweep.json` that does so for Go, Vitest, Jest, pytest,
+uv and Cargo:
 
 ```
 failsweep init
