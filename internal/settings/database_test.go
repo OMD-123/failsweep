@@ -74,6 +74,41 @@ func TestFindDatabase(t *testing.T) {
 	if got := lookup(env, "DATABASE_URL"); got != "postgres://me@127.0.0.1:7000/a?x#y" {
 		t.Errorf("got %s", got)
 	}
+
+	file = `FAILSWEEP_PORT=5433
+FAILSWEEP_ADDR=localhost:${FAILSWEEP_PORT}
+FAILSWEEP_LOGIN=me:pa$FAILSWEEP_PORT$
+DATABASE_URL="postgres://${FAILSWEEP_LOGIN}@${FAILSWEEP_ADDR}/${FAILSWEEP_NAME}"
+FAILSWEEP_NAME=shop
+LITERAL='${FAILSWEEP_PORT}'
+`
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := find(""); got != "localhost:5433 DATABASE_URL in .env" {
+		t.Errorf("got %s", got)
+	}
+	d, err := FindDatabase("", dir, []string{"FAILSWEEP_PORT=5434"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.String(); got != "localhost:5434" {
+		t.Errorf("got %s", got)
+	}
+	if got := d.vars["LITERAL"]; got != "${FAILSWEEP_PORT}" {
+		t.Errorf("single quotes: got %q", got)
+	}
+	env, _ = d.Redirect(nil, proxy, nil)
+	if got := lookup(env, "DATABASE_URL"); got != "postgres://me:pa$FAILSWEEP_PORT$@127.0.0.1:7000/${FAILSWEEP_NAME}" {
+		t.Errorf("got %s", got)
+	}
+	d, err = FindDatabase("", dir, []string{"FAILSWEEP_PORT="})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.vars["FAILSWEEP_ADDR"]; got != "localhost:" {
+		t.Errorf("empty FAILSWEEP_PORT: got %q, want %q", got, "localhost:")
+	}
 }
 
 func TestLocal(t *testing.T) {
