@@ -219,13 +219,17 @@ func pick(env []string) (Database, bool) {
 }
 
 func lookup(env []string, name string) string {
-	value := ""
-	for _, kv := range env {
-		if k, v, _ := strings.Cut(kv, "="); k == name {
-			value = v
+	value, _ := lookupOK(env, name)
+	return value
+}
+
+func lookupOK(env []string, name string) (string, bool) {
+	for i := len(env) - 1; i >= 0; i-- {
+		if k, v, ok := strings.Cut(env[i], "="); k == name {
+			return v, ok
 		}
 	}
-	return value
+	return "", false
 }
 
 func readEnvFile(path string, env []string) []string {
@@ -237,7 +241,7 @@ func readEnvFile(path string, env []string) []string {
 	values := map[string]string{}
 	expand := func(ref string) string {
 		name := ref[2 : len(ref)-1]
-		if v := lookup(env, name); v != "" {
+		if v, ok := lookupOK(env, name); ok {
 			return v
 		}
 		if v, ok := values[name]; ok {

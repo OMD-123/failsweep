@@ -102,6 +102,13 @@ LITERAL='${FAILSWEEP_PORT}'
 	if got := lookup(env, "DATABASE_URL"); got != "postgres://me:pa$FAILSWEEP_PORT$@127.0.0.1:7000/${FAILSWEEP_NAME}" {
 		t.Errorf("got %s", got)
 	}
+	d, err = FindDatabase("", dir, []string{"FAILSWEEP_PORT="})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.vars["FAILSWEEP_ADDR"]; got != "localhost:" {
+		t.Errorf("empty FAILSWEEP_PORT: got %q, want %q", got, "localhost:")
+	}
 }
 
 func TestLocal(t *testing.T) {
