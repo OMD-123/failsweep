@@ -2,9 +2,12 @@
 
 failsweep works without any settings: `failsweep -- your test command`. A file
 called `failsweep.json` saves typing, and `failsweep init` writes one for Go,
-Vitest, Jest, pytest, Cargo, Django and RSpec projects.
+Vitest, Jest, pytest, uv, Cargo, Django and RSpec projects.
 It has been tried with Go, Vitest, Jest and pytest. The others follow
 their documentation, so please open an issue if one does not work.
+
+For a Python project with `uv.lock`, the generated command uses `uv run pytest`
+so pytest runs in the project's uv environment.
 
 ```json
 {

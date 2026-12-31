@@ -37,6 +37,11 @@ func Detect(dir string) (Config, string, error) {
 			Command: words("cargo test -- --exact {test}"),
 			List:    words("cargo test -- --list"), ListMatch: "^(?P<name>.+): test$",
 		}, "cargo test", nil
+	case has("uv.lock"):
+		return Config{
+			Command: words("uv run pytest -q {test}"),
+			List:    words("uv run pytest --collect-only -q"), ListMatch: "::",
+		}, "uv", nil
 	case has("pytest.ini"), has("conftest.py"), has("tests/conftest.py"),
 		mentions("pytest", "pyproject.toml", "setup.cfg", "tox.ini", "requirements.txt", "requirements-dev.txt", "dev-requirements.txt"):
 		return Config{
