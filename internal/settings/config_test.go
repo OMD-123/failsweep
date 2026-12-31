@@ -121,6 +121,20 @@ func TestDetectUV(t *testing.T) {
 	}
 
 	dir = t.TempDir()
+	write(t, filepath.Join(dir, "uv.lock"), "version = 1\n")
+	write(t, filepath.Join(dir, "manage.py"), "")
+	got, tool, err = Detect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tool != "Django" {
+		t.Fatalf("tool with uv.lock and manage.py = %q, want Django", tool)
+	}
+	if want := []string{"python", "manage.py", "test", "--keepdb"}; !reflect.DeepEqual(got.Command, want) {
+		t.Errorf("command with uv.lock and manage.py = %#v, want %#v", got.Command, want)
+	}
+
+	dir = t.TempDir()
 	write(t, filepath.Join(dir, "pyproject.toml"), "[tool.pytest.ini_options]\n")
 	got, tool, err = Detect(dir)
 	if err != nil {
