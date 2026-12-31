@@ -131,6 +131,39 @@ func TestWholeUse(t *testing.T) {
 	}
 }
 
+func TestShow(t *testing.T) {
+	project(t)
+	me := []string{os.Args[0], "shop"}
+	cfg := settings.Config{Command: append(me, "{test}"), List: append(me, "names"), ListMatch: "^Test"}
+	if err := cfg.Save(settings.FileName); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, exitFindings, "DUPLICATE WRITE", "--hangs", "0", "--test", "TestRetry")
+	raw, err := os.ReadFile(lastFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var r sweep.Report
+	if err := json.Unmarshal(raw, &r); err != nil || len(r.Findings) == 0 {
+		t.Fatalf("got %s, %v", raw, err)
+	}
+	id := r.Findings[0].ID
+
+	out := expect(t, exitClean, "DUPLICATE WRITE", "show")
+	if !strings.Contains(out, "TestRetry") {
+		t.Errorf("show lacks the test:\\n%s", out)
+	}
+	out = expect(t, exitClean, "DUPLICATE WRITE", "show", id[:5])
+	if !strings.Contains(out, "failsweep replay "+id) {
+		t.Errorf("show lacks the replay hint:\\n%s", out)
+	}
+	expect(t, exitTrouble, "no single finding", "show", "ffffffff")
+
+	// An accept after the sweep still hides the finding from show.
+	expect(t, exitClean, "Accepted "+id, "accept", id[:5], "--reason", "a test shop")
+	expect(t, exitClean, "No findings (and 1 accepted)", "show")
+}
+
 func TestCommandLine(t *testing.T) {
 	project(t)
 	summary := filepath.Join(t.TempDir(), "summary.md")

@@ -51,6 +51,7 @@ It runs your own tests again and again, each time with one Postgres call failing
   failsweep init                   write a failsweep.json for this project
   failsweep replay ID              run one finding again and show every step
   failsweep accept ID --reason ""  a finding is fine: do not report it again
+  failsweep show [ID]              print the last sweep, or one finding from it
   failsweep version
 
 Flags:
@@ -86,6 +87,8 @@ func dispatch(ctx context.Context, args []string, out, errs io.Writer) (int, err
 		return initProject(args[1:], out, errs)
 	case "accept":
 		return accept(args[1:], out, errs)
+	case "show":
+		return show(args[1:], out, errs)
 	case "replay":
 		return replay(ctx, args[1:], out, errs)
 	case "run":
@@ -449,16 +452,33 @@ func save(r *sweep.Report, jsonFile, markdown string) error {
 	return nil
 }
 
-// find reads the newest result and picks one finding by the start of its id.
-func find(id string) (*sweep.Report, sweep.Finding, error) {
-	var r sweep.Report
+// readLast reads the newest result and marks the findings that the project
+// accepted in failsweep.json since that sweep.
+func readLast() (*sweep.Report, error) {
 	raw, err := os.ReadFile(lastFile)
 	if err != nil {
-		return nil, sweep.Finding{}, errors.New("there is no result yet in this folder. Run failsweep first")
+		return nil, errors.New("there is no result yet in this folder. Run failsweep first")
 	}
+	var r sweep.Report
 	if err := json.Unmarshal(raw, &r); err != nil {
-		return nil, sweep.Finding{}, fmt.Errorf("%s: %w", lastFile, err)
+		return nil, fmt.Errorf("%s: %w", lastFile, err)
 	}
+	cfg, err := settings.Load(settings.FileName, false)
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range cfg.Accepted {
+		for i := range r.Findings {
+			if r.Findings[i].ID == a.ID {
+				r.Findings[i].Accepted = a.Reason
+			}
+		}
+	}
+	return &r, nil
+}
+
+// finding picks one finding by the start of its id.
+func finding(r *sweep.Report, id string) (sweep.Finding, error) {
 	var hits []sweep.Finding
 	for _, f := range r.Findings {
 		if len(id) >= 4 && strings.HasPrefix(f.ID, id) {
@@ -466,9 +486,47 @@ func find(id string) (*sweep.Report, sweep.Finding, error) {
 		}
 	}
 	if len(hits) != 1 {
-		return nil, sweep.Finding{}, fmt.Errorf("the last result has no single finding %q", id)
+		return sweep.Finding{}, fmt.Errorf("the last result has no single finding %q", id)
 	}
-	return &r, hits[0], nil
+	return hits[0], nil
+}
+
+// find reads the newest result and picks one finding by the start of its id.
+func find(id string) (*sweep.Report, sweep.Finding, error) {
+	r, err := readLast()
+	if err != nil {
+		return nil, sweep.Finding{}, err
+	}
+	x, err := finding(r, id)
+	if err != nil {
+		return nil, sweep.Finding{}, err
+	}
+	return r, x, nil
+}
+
+// show prints the last sweep, or one finding from it.
+func show(args []string, out, errs io.Writer) (int, error) {
+	f := newFlags("failsweep show ID", errs)
+	noColor := f.Bool("no-color", false, "do not color the output")
+	id, err := flagsAnywhere(f, args)
+	if err != nil {
+		return exitClean, err
+	}
+	r, err := readLast()
+	if err != nil {
+		return exitClean, err
+	}
+	text := newText(out, *noColor)
+	if id == "" {
+		text.Summary(r)
+		return exitClean, nil
+	}
+	x, err := finding(r, id)
+	if err != nil {
+		return exitClean, err
+	}
+	text.Finding(1, x)
+	return exitClean, nil
 }
 
 // flagsAnywhere lets flags stand before and after the id.

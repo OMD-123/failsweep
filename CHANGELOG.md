@@ -6,6 +6,7 @@
 - Let replay set its own --patience and --test-timeout.
 - One-line install script that checks release SHA-256 sums
 - Color in the text report at a terminal, off with NO_COLOR or -no-color
+- `failsweep show [ID]` prints the last sweep, or one finding from it
 
 ## 0.1.0 (2026-12-29)
 
