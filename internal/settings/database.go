@@ -165,7 +165,11 @@ func FindDatabase(given, dir string, env []string) (Database, error) {
 	}
 	for _, name := range envFiles {
 		vars := readEnvFile(filepath.Join(dir, name), env)
-		if d, ok := pick(vars); ok {
+		d, ok := pick(vars)
+		if !ok {
+			d, ok = pickPair(vars)
+		}
+		if ok {
 			d.From += " in " + name
 			d.vars = map[string]string{}
 			for _, kv := range vars {
@@ -216,6 +220,30 @@ func pick(env []string) (Database, bool) {
 		return all[i].name < all[j].name
 	})
 	return all[0].db, true
+}
+
+func pickPair(vars []string) (Database, bool) {
+	for _, kv := range vars {
+		hostKey, _, _ := strings.Cut(kv, "=")
+		prefix, ok := strings.CutSuffix(hostKey, "HOST")
+		if !ok {
+			continue
+		}
+		if prefix == "DB_" {
+			driver := strings.ToLower(lookup(vars, "DB_CONNECTION"))
+			if driver != "pgsql" && driver != "postgres" && driver != "postgresql" {
+				continue
+			}
+		} else if !strings.HasPrefix(prefix, "POSTGRES_") && !strings.HasPrefix(prefix, "PG") {
+			continue
+		}
+		portKey := prefix + "PORT"
+		host, port := lookup(vars, hostKey), lookup(vars, portKey)
+		if host != "" && port != "" {
+			return Database{Host: host, Port: port, From: hostKey + " and " + portKey}, true
+		}
+	}
+	return Database{}, false
 }
 
 func lookup(env []string, name string) string {

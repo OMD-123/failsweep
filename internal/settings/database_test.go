@@ -109,6 +109,28 @@ LITERAL='${FAILSWEEP_PORT}'
 	if got := d.vars["FAILSWEEP_ADDR"]; got != "localhost:" {
 		t.Errorf("empty FAILSWEEP_PORT: got %q, want %q", got, "localhost:")
 	}
+
+	const pair = "DB_HOST=127.0.0.1\nDB_PORT=5433\nDB_DATABASE=shop\n"
+	for _, c := range []struct{ file, want string }{
+		{"DB_CONNECTION=pgsql\n" + pair, "127.0.0.1:5433 DB_HOST and DB_PORT in .env"},
+		{"DB_CONNECTION=mysql\n" + pair, "localhost:5432 the usual address"},
+		{pair, "localhost:5432 the usual address"},
+		{"DB_CONNECTION=pgsql\nREDIS_HOST=cache\nREDIS_PORT=6379\n", "localhost:5432 the usual address"},
+		{
+			"DB_CONNECTION=pgsql\n" + pair + "DATABASE_URL=postgres://localhost:5434/shop\n",
+			"localhost:5434 DATABASE_URL in .env",
+		},
+		{"POSTGRES_HOST=db\nPOSTGRES_PORT=5435\n", "db:5435 POSTGRES_HOST and POSTGRES_PORT in .env"},
+		{"PGHOST=db\nPGPORT=5436\n", "db:5436 PGHOST and PGPORT in .env"},
+		{"PGHOST=db\nPOSTGRES_PORT=5437\n", "localhost:5432 the usual address"},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(c.file), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := find(""); got != c.want {
+			t.Errorf("%q: got %s, want %s", c.file, got, c.want)
+		}
+	}
 }
 
 func TestLocal(t *testing.T) {
