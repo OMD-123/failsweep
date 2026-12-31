@@ -109,6 +109,48 @@ LITERAL='${FAILSWEEP_PORT}'
 	if got := d.vars["FAILSWEEP_ADDR"]; got != "localhost:" {
 		t.Errorf("empty FAILSWEEP_PORT: got %q, want %q", got, "localhost:")
 	}
+
+	const pair = "DB_HOST=127.0.0.1\nDB_PORT=5433\nDB_DATABASE=shop\n"
+	for _, c := range []struct {
+		file string
+		env  []string
+		want string
+	}{
+		{"DB_CONNECTION=pgsql\n" + pair, nil, "127.0.0.1:5433 DB_HOST and DB_PORT in .env"},
+		{"DB_CONNECTION=mysql\n" + pair, nil, "localhost:5432 the usual address"},
+		{pair, nil, "localhost:5432 the usual address"},
+		{pair, []string{"DB_CONNECTION=pgsql"}, "127.0.0.1:5433 DB_HOST and DB_PORT in .env"},
+		{"DB_PORT=5432\n" + pair, []string{"DB_CONNECTION=pgsql"}, "127.0.0.1:5433 DB_HOST and DB_PORT in .env"},
+		{"DB_HOST=db\n", []string{"DB_CONNECTION=pgsql", "DB_PORT=5433"}, "localhost:5432 the usual address"},
+		{"DB_CONNECTION=pgsql\n" + pair, []string{"DB_CONNECTION=mysql"}, "localhost:5432 the usual address"},
+		{"DB_CONNECTION=pgsql\n" + pair, []string{"DB_CONNECTION="}, "localhost:5432 the usual address"},
+		{
+			"DB_CONNECTION=mysql\n" + pair,
+			[]string{"DB_CONNECTION=mysql", "DB_CONNECTION=pgsql", "DB_HOST=db", "DB_PORT=5438"},
+			"db:5438 DB_HOST and DB_PORT in .env",
+		},
+		{"DB_CONNECTION=pgsql\nREDIS_HOST=cache\nREDIS_PORT=6379\n", nil, "localhost:5432 the usual address"},
+		{
+			"DB_CONNECTION=pgsql\n" + pair + "DATABASE_URL=postgres://localhost:5434/shop\n",
+			nil,
+			"localhost:5434 DATABASE_URL in .env",
+		},
+		{
+			pair + "DATABASE_URL=postgres://localhost:5434/shop\n",
+			[]string{"DB_CONNECTION=pgsql"},
+			"localhost:5434 DATABASE_URL in .env",
+		},
+		{"POSTGRES_HOST=db\nPOSTGRES_PORT=5435\n", nil, "db:5435 POSTGRES_HOST and POSTGRES_PORT in .env"},
+		{"PGHOST=db\nPGPORT=5436\n", nil, "db:5436 PGHOST and PGPORT in .env"},
+		{"PGHOST=db\nPOSTGRES_PORT=5437\n", nil, "localhost:5432 the usual address"},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(c.file), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := find("", c.env...); got != c.want {
+			t.Errorf("file %q, env %q: got %s, want %s", c.file, c.env, got, c.want)
+		}
+	}
 }
 
 func TestLocal(t *testing.T) {

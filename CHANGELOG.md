@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Find Postgres from pairs such as `DB_HOST` and `DB_PORT` in `.env` files
+
 ## 0.2.0 (2026-12-31)
 
 - Color in the text report at a terminal, off with `NO_COLOR` or `--no-color`

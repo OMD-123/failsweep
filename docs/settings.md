@@ -39,6 +39,10 @@ In this order:
    `DATABASE_URL`, then any other
 3. `PGHOST` and `PGPORT`
 4. the files `.env.test.local`, `.env.test`, `.env.testing`, `.env.local`, `.env`
+   in that order. In each file a Postgres URL wins over a host and port pair.
+   failsweep uses `DB_HOST` and `DB_PORT` when `DB_CONNECTION` is `pgsql`,
+   `postgres` or `postgresql`. It also recognizes pairs with a matching prefix
+   starting with `POSTGRES_` or `PG`, such as `POSTGRES_HOST` and `POSTGRES_PORT`.
 5. `localhost:5432`
 
 In `.env` files, failsweep expands only `${NAME}` outside single quotes, looking
