@@ -88,6 +88,13 @@ func TestEveryVerdictHasAdvice(t *testing.T) {
 	}
 }
 
+// colorOn is Color with the console put back straight away.
+func colorOn(f *os.File, noColor bool) bool {
+	color, restore := Color(f, noColor)
+	defer restore()
+	return color
+}
+
 func TestColor(t *testing.T) {
 	t.Setenv("CI", "")
 	t.Setenv("TERM", "xterm")
@@ -97,18 +104,18 @@ func TestColor(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer dev.Close()
-	if Color(dev, false) {
+	if colorOn(dev, false) {
 		t.Error("a nonterminal character device should have no color")
 	}
 	// Exercise the positive case when run with an actual terminal. On Windows
 	// /dev/tty can be an ordinary file.
 	if term, err := os.Open("/dev/tty"); err == nil && runtime.GOOS != "windows" {
 		defer term.Close()
-		if !Color(term, false) || Color(term, true) {
+		if !colorOn(term, false) || colorOn(term, true) {
 			t.Error("a terminal should have color unless -no-color is set")
 		}
 		t.Setenv("NO_COLOR", "1")
-		if Color(term, false) {
+		if colorOn(term, false) {
 			t.Error("NO_COLOR should turn color off")
 		}
 		t.Setenv("NO_COLOR", "")
@@ -118,7 +125,7 @@ func TestColor(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer file.Close()
-	if Color(file, false) {
+	if colorOn(file, false) {
 		t.Error("a file should have no color")
 	}
 }

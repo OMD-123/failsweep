@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Color in plain Windows `cmd` and PowerShell windows too: failsweep switches
+  color codes on for the run and puts the console back as it was after
+
 ## 0.2.0 (2026-12-31)
 
 - Color in the text report at a terminal, off with `NO_COLOR` or `--no-color`

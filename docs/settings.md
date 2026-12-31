@@ -72,9 +72,7 @@ about a fixed port:
 ## Color
 
 The report has color when it goes to a terminal that supports it, and never in a
-file or in CI. `--no-color` or the variable `NO_COLOR` turns it off. On Windows,
-some `cmd` and PowerShell windows do not have color codes switched on; the report
-is plain there.
+file or in CI. `--no-color` or the variable `NO_COLOR` turns it off.
 
 ## Slow tests
 

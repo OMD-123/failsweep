@@ -143,12 +143,14 @@ func newFlags(name string, errs io.Writer) *flag.FlagSet {
 }
 
 // newText makes the text report for out. Color is on only for a terminal.
-func newText(out io.Writer, noColor bool) *report.Text {
+// The returned function puts the console back as it was (Windows); defer it.
+func newText(out io.Writer, noColor bool) (*report.Text, func()) {
 	text := &report.Text{Out: out}
+	restore := func() {}
 	if f, ok := out.(*os.File); ok {
-		text.Color = report.Color(f, noColor)
+		text.Color, restore = report.Color(f, noColor)
 	}
-	return text
+	return text, restore
 }
 
 // bench is everything that is ready to run tests.
@@ -284,7 +286,8 @@ func sweepTests(ctx context.Context, args []string, out, errs io.Writer) (int, e
 		}
 	}
 
-	text := newText(out, *noColor)
+	text, restoreColor := newText(out, *noColor)
+	defer restoreColor()
 	if e, ok := errs.(*os.File); ok {
 		text.Live = report.Terminal(e)
 	}
@@ -516,7 +519,8 @@ func show(args []string, out, errs io.Writer) (int, error) {
 	if err != nil {
 		return exitClean, err
 	}
-	text := newText(out, *noColor)
+	text, restoreColor := newText(out, *noColor)
+	defer restoreColor()
 	if id == "" {
 		text.Summary(r)
 		return exitClean, nil
@@ -612,7 +616,8 @@ func replay(ctx context.Context, args []string, out, errs io.Writer) (int, error
 		return 0, err
 	}
 	defer b.proxy.Close()
-	text := newText(out, *noColor)
+	text, restoreColor := newText(out, *noColor)
+	defer restoreColor()
 	s := &sweep.Sweep{Command: last.Command, Env: b.env, Proxy: b.proxy, Patience: *patience, Longest: *longest}
 	got, err := s.Replay(ctx, x)
 	if err != nil {
