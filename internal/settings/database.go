@@ -167,7 +167,7 @@ func FindDatabase(given, dir string, env []string) (Database, error) {
 		vars := readEnvFile(filepath.Join(dir, name), env)
 		d, ok := pick(vars)
 		if !ok {
-			d, ok = pickPair(vars)
+			d, ok = pickPair(vars, env)
 		}
 		if ok {
 			d.From += " in " + name
@@ -222,7 +222,13 @@ func pick(env []string) (Database, bool) {
 	return all[0].db, true
 }
 
-func pickPair(vars []string) (Database, bool) {
+func pickPair(vars, env []string) (Database, bool) {
+	value := func(name string) string {
+		if v, ok := lookupOK(env, name); ok {
+			return v
+		}
+		return lookup(vars, name)
+	}
 	for _, kv := range vars {
 		hostKey, _, _ := strings.Cut(kv, "=")
 		prefix, ok := strings.CutSuffix(hostKey, "HOST")
@@ -230,7 +236,7 @@ func pickPair(vars []string) (Database, bool) {
 			continue
 		}
 		if prefix == "DB_" {
-			driver := strings.ToLower(lookup(vars, "DB_CONNECTION"))
+			driver := strings.ToLower(value("DB_CONNECTION"))
 			if driver != "pgsql" && driver != "postgres" && driver != "postgresql" {
 				continue
 			}
@@ -238,7 +244,11 @@ func pickPair(vars []string) (Database, bool) {
 			continue
 		}
 		portKey := prefix + "PORT"
-		host, port := lookup(vars, hostKey), lookup(vars, portKey)
+		// The file must declare both keys, even when the environment overrides them.
+		if _, ok := lookupOK(vars, portKey); !ok {
+			continue
+		}
+		host, port := value(hostKey), value(portKey)
 		if host != "" && port != "" {
 			return Database{Host: host, Port: port, From: hostKey + " and " + portKey}, true
 		}
