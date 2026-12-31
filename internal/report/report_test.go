@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -99,8 +100,9 @@ func TestColor(t *testing.T) {
 	if Color(dev, false) {
 		t.Error("a nonterminal character device should have no color")
 	}
-	// Exercise the positive case when run with an actual terminal.
-	if term, err := os.Open("/dev/tty"); err == nil {
+	// Exercise the positive case when run with an actual terminal. On Windows
+	// /dev/tty can be an ordinary file.
+	if term, err := os.Open("/dev/tty"); err == nil && runtime.GOOS != "windows" {
 		defer term.Close()
 		if !Color(term, false) || Color(term, true) {
 			t.Error("a terminal should have color unless -no-color is set")

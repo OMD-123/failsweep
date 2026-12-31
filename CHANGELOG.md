@@ -1,13 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-31)
 
-- Give repeated VALUES rows the same shape even when VALUES has no following space.
-- Let replay set its own --patience and --test-timeout.
-- One-line install script that checks release SHA-256 sums
-- Color in the text report at a terminal, off with NO_COLOR or -no-color
+- Color in the text report at a terminal, off with `NO_COLOR` or `--no-color`
+- Install script for Linux and macOS that checks the SHA-256 sum of the download
 - `failsweep show [ID]` prints the last sweep, or one finding from it
-- Expand `${NAME}` in `.env` files from the environment or earlier lines
+- `replay` accepts `--patience` and `--test-timeout`
+- `${NAME}` in `.env` files is replaced, from the environment or earlier lines
+- Bulk inserts written as `VALUES(` without a space count as one statement, however
+  many rows they have. Accepted findings for such statements get a new id, so accept
+  them again
 
 ## 0.1.0 (2026-12-29)
 

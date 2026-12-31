@@ -129,7 +129,7 @@ When it finds something:
 
 ```
 failsweep replay 3adab4c9                                   # run it again and show every step
-failsweep show 3adab4c9                                    # just this one finding
+failsweep show 3adab4c9                                     # just this one finding
 failsweep show                                             # the last sweep again, no tests run
 failsweep accept 3adab4c9 --reason "only a visitor counter" # it is fine, do not report it again
 ```

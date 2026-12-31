@@ -69,6 +69,19 @@ about a fixed port:
 | 2 | failsweep could not do its work |
 | 130 | You stopped it |
 
+## Color
+
+The report has color when it goes to a terminal that supports it, and never in a
+file or in CI. `--no-color` or the variable `NO_COLOR` turns it off. On Windows,
+some `cmd` and PowerShell windows do not have color codes switched on; the report
+is plain there.
+
+## Slow tests
+
+A run counts as stuck after four times its normal time, plus 15 seconds, and a
+normal run may take 10 minutes. `--patience` and `--test-timeout` change these.
+Give `failsweep replay` the same values, because it does not remember them.
+
 ## Making it faster
 
 Every failure is one run of a test, so the time of one run is what counts.
