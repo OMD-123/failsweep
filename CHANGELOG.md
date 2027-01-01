@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sweep cursor reads with `FETCH` using the same faults as `SELECT`.
 - The Go example returns an error when a key comes back with another user or amount
 
 ## 0.2.0 (2026-12-31)

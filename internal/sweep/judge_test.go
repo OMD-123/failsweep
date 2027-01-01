@@ -221,3 +221,20 @@ func TestPlan(t *testing.T) {
 }
 
 func first(s []Step, _ int) []Step { return s }
+
+func TestCursorReadPlan(t *testing.T) {
+	faults := func(sql string) []string {
+		calls := session(1, sql)
+		steps, _ := new(Planner).Plan(calls, calls)
+		var result []string
+		for _, step := range steps {
+			result = append(result, string(step.Fault))
+		}
+		return result
+	}
+	want := faults("select * from orders")
+	got := faults("fetch forward 100 from orders")
+	if len(got) == 0 || !reflect.DeepEqual(got, want) {
+		t.Fatalf("FETCH faults %v, want SELECT faults %v", got, want)
+	}
+}

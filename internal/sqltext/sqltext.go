@@ -411,6 +411,8 @@ func kindOf(shape string) Kind {
 			return Write
 		}
 		return readKind(shape)
+	case "fetch":
+		return Read
 	case "select":
 		return readKind(shape)
 	}
