@@ -97,6 +97,16 @@ With Go 1.24 or newer:
 go install github.com/OMD-123/failsweep@latest
 ```
 
+### Shell completion
+
+After installing, run the line for your shell (after `compinit` in Zsh). Add it to your shell startup file to keep it across sessions.
+
+```sh
+source <(failsweep completion bash)  # Bash
+source <(failsweep completion zsh)   # Zsh
+failsweep completion fish | source   # Fish
+```
+
 ## Quick start
 
 You need tests that use a Postgres database on your own computer. Put
