@@ -35,14 +35,38 @@ func (s Shop) ChargeBad(ctx context.Context, user string, amount int) error {
 	return err
 }
 
+// ErrKeyUsed means that the key belongs to a charge with another user or amount.
+var ErrKeyUsed = errors.New("key already used for another charge")
+
 // ChargeGood also tries again, but a key makes the second try harmless.
 func (s Shop) ChargeGood(ctx context.Context, key, user string, amount int) error {
-	const q = `INSERT INTO charges_good (key, username, amount) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING`
-	err := s.charge(ctx, q, key, user, amount)
-	if err != nil {
-		err = s.charge(ctx, q, key, user, amount)
+	err := s.chargeOnce(ctx, key, user, amount)
+	if err != nil && !errors.Is(err, ErrKeyUsed) {
+		err = s.chargeOnce(ctx, key, user, amount)
 	}
 	return err
+}
+
+// chargeOnce saves a charge unless its key is there already. DO NOTHING gives
+// no error, so it then looks whether the saved charge is really the same one.
+func (s Shop) chargeOnce(ctx context.Context, key, user string, amount int) error {
+	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		const add = `INSERT INTO charges_good (key, username, amount) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING`
+		tag, err := tx.Exec(ctx, add, key, user, amount)
+		if err != nil || tag.RowsAffected() == 1 {
+			return err
+		}
+		var savedUser string
+		var savedAmount int
+		const look = `SELECT username, amount FROM charges_good WHERE key = $1`
+		if err := tx.QueryRow(ctx, look, key).Scan(&savedUser, &savedAmount); err != nil {
+			return err
+		}
+		if savedUser != user || savedAmount != amount {
+			return ErrKeyUsed
+		}
+		return nil
+	})
 }
 
 // AuditBad throws the error away. PLANTED MISTAKE: lost record.

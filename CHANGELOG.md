@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Go example returns an error when a key comes back with another user or amount
+
 ## 0.2.0 (2026-12-31)
 
 - Color in the text report at a terminal, off with `NO_COLOR` or `--no-color`
