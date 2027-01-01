@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Go example returns an error when a key comes back with another user or amount
 - Color in plain Windows `cmd` and PowerShell windows too: failsweep switches
   color codes on for the run and puts the console mode back afterwards.
 

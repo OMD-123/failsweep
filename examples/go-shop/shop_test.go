@@ -2,6 +2,7 @@ package shop
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
@@ -71,3 +72,15 @@ func TestDiscountGood(t *testing.T) {
 }
 func TestNameFreeBad(t *testing.T)  { ok(t, open(t).NameFreeBad(context.Background(), key())) }
 func TestNameFreeGood(t *testing.T) { ok(t, open(t).NameFreeGood(context.Background(), key())) }
+
+func TestChargeGoodSameKey(t *testing.T) {
+	ctx, s, k := context.Background(), open(t), key()
+	ok(t, s.ChargeGood(ctx, k, "om", 500))
+	ok(t, s.ChargeGood(ctx, k, "om", 500))
+	if err := s.ChargeGood(ctx, k, "om", 900); !errors.Is(err, ErrKeyUsed) {
+		t.Fatalf("other amount: %v", err)
+	}
+	if err := s.ChargeGood(ctx, k, "eve", 500); !errors.Is(err, ErrKeyUsed) {
+		t.Fatalf("other user: %v", err)
+	}
+}
