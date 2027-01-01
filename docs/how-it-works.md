@@ -34,6 +34,11 @@ For `error`, failsweep sends the database a statement that cannot work and
 changes the text of the error. So an open transaction really is aborted, just as
 with a real error.
 
+Use `--error-code 40001` for a serialization failure or `--error-code 40P01`
+for a deadlock. For example, run `failsweep --faults error --error-code 40001 -- go test ./...`
+to exercise transaction retries. The default is still 57014. Replay uses the
+code saved in the finding. Other faults are unchanged.
+
 ## The findings
 
 | Finding | What it means | How it is noticed |

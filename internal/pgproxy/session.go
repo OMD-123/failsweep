@@ -38,12 +38,13 @@ type session struct {
 	portals    map[string][]sqltext.Statement
 	batch      int
 
-	mu      sync.Mutex
-	inTx    bool
-	queue   []pending
-	lost    *Call  // lost reply: from this call on, the client hears nothing
-	hung    bool   // hang: the client is left waiting
-	rewrite string // error: replace the error with this code
+	mu       sync.Mutex
+	inTx     bool
+	queue    []pending
+	lost     *Call  // lost reply: from this call on, the client hears nothing
+	hung     bool   // hang: the client is left waiting
+	sqlState string // SQLSTATE requested for the injected failure
+	rewrite  string // error: replace the error with this code
 }
 
 // begin records statements that the client sends together, and says whether
@@ -72,6 +73,7 @@ func (s *session) begin(sts []sqltext.Statement) ([]*Call, Fault) {
 			p.applied = true
 			c.Injected = t.Fault
 			fault = t.Fault
+			s.sqlState = t.SQLState
 		}
 		p.calls = append(p.calls, c)
 		calls = append(calls, c)
@@ -149,6 +151,14 @@ func (s *session) fromClient(r *bufio.Reader) {
 		case 'Q': // Query: text with the values inside
 			sql, _, _ := pgwire.Text(body)
 			if calls, fault = s.begin(sqltext.Parse(sql)); fault == Error {
+				// The replacement query produces one error and no other replies.
+				// Keep the whole batch in the recording, but queue only its target.
+				for _, c := range calls {
+					if c.Injected == Error {
+						calls = []*Call{c}
+						break
+					}
+				}
 				out = pgwire.Frame('Q', []byte(badQuery+"\x00"))
 				s.failWith(badQueryCode)
 			}
@@ -272,8 +282,11 @@ func (s *session) note(typ byte, body []byte) (out []byte, last bool) {
 	case 'E':
 		code := pgwire.ErrorCode(body)
 		if s.rewrite != "" && code == s.rewrite {
-			code = ErrorCode
-			out = pgwire.Frame('E', pgwire.ErrorBody("ERROR", ErrorCode, ErrorText))
+			code = s.sqlState
+			if code == "" || ErrorMessage(code) == "" {
+				code = ErrorCode
+			}
+			out = pgwire.Frame('E', pgwire.ErrorBody("ERROR", code, ErrorMessage(code)))
 			s.rewrite = ""
 		}
 		finish("", code)

@@ -32,11 +32,26 @@ const (
 	ErrorText = "canceling statement due to statement timeout (failsweep)"
 )
 
+// ErrorMessage returns the simulated Postgres diagnostic for an error fault.
+// Older recordings do not carry a SQLSTATE and replay as statement timeouts.
+func ErrorMessage(code string) string {
+	switch code {
+	case "", ErrorCode:
+		return ErrorText
+	case "40001":
+		return "could not serialize access due to concurrent update (failsweep)"
+	case "40P01":
+		return "deadlock detected (failsweep)"
+	}
+	return ""
+}
+
 // Target picks one call: the Nth time that this shape is run.
 type Target struct {
-	Shape string `json:"sql"`
-	Nth   int    `json:"nth"`
-	Fault Fault  `json:"fault"`
+	Shape    string `json:"sql"`
+	Nth      int    `json:"nth"`
+	Fault    Fault  `json:"fault"`
+	SQLState string `json:"sqlstate,omitempty"`
 }
 
 // Call is one statement that went through the proxy.

@@ -145,7 +145,14 @@ func judge(n normal, r Outcome, t Step) (Verdict, string) {
 		return Crash, "the output shows a crash: " + r.Output.crash
 	}
 	if !r.Passed {
-		told := r.Output.signs&signCause != 0 || seen&signServer != 0
+		cause := signCause
+		switch t.SQLState {
+		case "40001":
+			cause = signSerialization
+		case "40P01":
+			cause = signDeadlock
+		}
+		told := seen&cause != 0 || seen&signServer != 0
 		if t.Fault == pgproxy.Error && !told {
 			if r.Output.signs&signAborted == 0 {
 				return HiddenError, "the test failed, but nothing in its output mentions the database error"
@@ -208,6 +215,8 @@ const (
 	signAborted                   // an error that follows from it
 	signServer                    // a web app that answered "server error"
 	signCrash
+	signSerialization
+	signDeadlock
 )
 
 var (
@@ -216,7 +225,9 @@ var (
 	reCrash = regexp.MustCompile(`(?m)^.*(?:^panic: |^fatal error: |Unhandled 'error' event|Unhandled Rejection|UnhandledPromiseRejection|Uncaught Exception|an (?:uncaughtException|unhandledRejection) event|failureType: '(?:uncaughtException|unhandledRejection)').*$`)
 	// Our own error. Its code must stand alone, and the name of this tool is no
 	// proof: it may be part of a path.
-	reCause = regexp.MustCompile(`\b` + pgproxy.ErrorCode + `\b|canceling statement|\(failsweep\)`)
+	reSerialization = regexp.MustCompile(`\b40001\b|could not serialize access`)
+	reDeadlock      = regexp.MustCompile(`\b40P01\b|deadlock detected`)
+	reCause         = regexp.MustCompile(`\b` + pgproxy.ErrorCode + `\b|canceling statement|\(failsweep\)`)
 	// An answer such as "500", but not a line of a file (shop.go:500), a time
 	// (0.500s) or a part of a number (1,500).
 	reServer = regexp.MustCompile(`(?i)(?:^|[^\w:.,]|["']:|status:)50[0-4]\b|internal server error|service unavailable`)
@@ -256,6 +267,12 @@ func (o *Output) search() {
 			}
 		}
 		return false
+	}
+	if reSerialization.MatchString(s) {
+		o.signs |= signSerialization
+	}
+	if reDeadlock.MatchString(s) {
+		o.signs |= signDeadlock
 	}
 	if reCause.MatchString(s) {
 		o.signs |= signCause

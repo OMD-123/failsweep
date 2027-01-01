@@ -1,6 +1,7 @@
 package sweep
 
 import (
+	"encoding/json"
 	"reflect"
 	"regexp"
 	"strings"
@@ -221,3 +222,44 @@ func TestPlan(t *testing.T) {
 }
 
 func first(s []Step, _ int) []Step { return s }
+
+func TestReplayKeepsSQLState(t *testing.T) {
+	calls := session(1, "select b from a")
+	p := Planner{Faults: []pgproxy.Fault{pgproxy.Error}, SQLState: "40001"}
+	steps, _ := p.Plan(calls, calls)
+	if len(steps) != 1 {
+		t.Fatalf("unexpected steps: %v", steps)
+	}
+	data, err := json.Marshal(Finding{Step: steps[0]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved Finding
+	if err := json.Unmarshal(data, &saved); err != nil || saved.Step.SQLState != "40001" {
+		t.Fatalf("replay lost SQLSTATE: %s (%v)", data, err)
+	}
+	for _, tc := range []struct {
+		code, text string
+		want       Verdict
+	}{
+		{"40001", "SQLSTATE 40001", Handled}, {"40P01", "deadlock detected", Handled},
+		{"40001", "order 140001", HiddenError}, {"40P01", "SQLSTATE 40001", HiddenError},
+	} {
+		saved.Step.SQLState = tc.code
+		if got, _ := judge(normal{}, outcome(false, tc.text, "select b from a"), saved.Step); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.text, got, tc.want)
+		}
+	}
+}
+
+func TestRetryableErrorInNormalOutput(t *testing.T) {
+	const sql = "select b from a"
+	for _, code := range []string{"40001", "40P01"} {
+		target := Step{Target: pgproxy.Target{Shape: sql, Nth: 1, Fault: pgproxy.Error}, Site: sql, Kind: sqltext.Read}
+		target.SQLState = code
+		baseline := outcome(true, "SQLSTATE "+code, sql)
+		if got, _ := judge(newNormal(baseline, baseline), outcome(false, "SQLSTATE "+code, sql), target); got != HiddenError {
+			t.Errorf("%s: got %v, want HiddenError", code, got)
+		}
+	}
+}

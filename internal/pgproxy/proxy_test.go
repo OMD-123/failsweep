@@ -67,7 +67,7 @@ func TestPassesEverythingThrough(t *testing.T) {
 }
 
 func TestDrop(t *testing.T) {
-	f, p, c := setup(t, &Target{insert, 2, Drop})
+	f, p, c := setup(t, &Target{Shape: insert, Nth: 2, Fault: Drop})
 	c.Query("insert into a values (1)")
 	if got := c.Query("insert into a values (2)"); got != "closed" {
 		t.Errorf("got %q", got)
@@ -88,7 +88,7 @@ func TestLostReply(t *testing.T) {
 		"flush":  func(c *fakepg.Client) { c.Execute("insert into a values (1)"); c.Send('H', "") }, // sends no Sync until it hears back
 	} {
 		t.Run(name, func(t *testing.T) {
-			f, p, c := setup(t, &Target{insert, 1, LostReply})
+			f, p, c := setup(t, &Target{Shape: insert, Nth: 1, Fault: LostReply})
 			act(c)
 			if got := c.Read(); strings.Contains(got, "C") || !strings.HasSuffix(got, "closed") {
 				t.Errorf("got %q", got)
@@ -102,7 +102,7 @@ func TestLostReply(t *testing.T) {
 
 // An earlier batch in the same flight must still get its answer.
 func TestLostReplyAfterAnotherBatch(t *testing.T) {
-	f, _, c := setup(t, &Target{insert, 1, LostReply})
+	f, _, c := setup(t, &Target{Shape: insert, Nth: 1, Fault: LostReply})
 	c.Execute("select b from a")
 	c.Send('S', "")
 	c.Execute("insert into a values (1)")
@@ -119,7 +119,7 @@ func TestLostReplyAfterAnotherBatch(t *testing.T) {
 }
 
 func TestError(t *testing.T) {
-	f, p, c := setup(t, &Target{insert, 1, Error})
+	f, p, c := setup(t, &Target{Shape: insert, Nth: 1, Fault: Error})
 	c.Query("begin")
 	c.Execute("insert into a values (1)")
 	c.Send('S', "")
@@ -134,14 +134,14 @@ func TestError(t *testing.T) {
 		t.Errorf("got %q, saved %q", got, f.Saved())
 	}
 
-	_, _, c = setup(t, &Target{insert, 1, Error})
+	_, _, c = setup(t, &Target{Shape: insert, Nth: 1, Fault: Error})
 	if got := c.Query("insert into a values (1)"); got != "E57014 Z" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestHangAndCancel(t *testing.T) {
-	f, p, c := setup(t, &Target{insert, 1, Hang})
+	f, p, c := setup(t, &Target{Shape: insert, Nth: 1, Fault: Hang})
 	c.Send('Q', "insert into a values (1)\x00")
 	c.Conn.SetReadDeadline(time.Now().Add(150 * time.Millisecond))
 	if got := c.Read(); got != "waiting" {
@@ -238,5 +238,28 @@ func TestOnlyThisComputer(t *testing.T) {
 			p.Close()
 			t.Errorf("%s was allowed", a)
 		}
+	}
+}
+
+func TestRetryableErrors(t *testing.T) {
+	for _, code := range []string{"40001", "40P01"} {
+		_, p, c := setup(t, &Target{Shape: insert, Nth: 1, Fault: Error, SQLState: code})
+		if got := c.Query("insert into a values (1)"); got != "E"+code+" Z" {
+			t.Errorf("got %q for %s", got, code)
+		}
+		if got := p.Recording().Calls[0].ErrCode; got != code {
+			t.Errorf("recorded %q, want %q", got, code)
+		}
+	}
+}
+
+func TestRetryableErrorLaterInBatch(t *testing.T) {
+	_, p, c := setup(t, &Target{Shape: insert, Nth: 1, Fault: Error, SQLState: "40P01"})
+	if got := c.Query("select 1; insert into a values (1); select 2"); got != "E40P01 Z" {
+		t.Fatal(got)
+	}
+	calls := p.Recording().Calls
+	if len(calls) != 3 || calls[0].Delivered || calls[0].ErrCode != "" || calls[1].Injected != Error || calls[1].ErrCode != "40P01" || !calls[1].Delivered || calls[2].Delivered {
+		t.Fatalf("unexpected recording: %+v", calls)
 	}
 }

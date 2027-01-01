@@ -221,6 +221,7 @@ func sweepTests(ctx context.Context, args []string, out, errs io.Writer) (int, e
 	o.add(f)
 	var tests list
 	f.Var(&tests, "test", "`name` of a test to run in place of {test}; may be repeated")
+	code := f.String("error-code", pgproxy.ErrorCode, "Postgres SQLSTATE for error faults: 57014, 40001 or 40P01")
 	which := f.String("faults", "", "only these failures, with commas between: drop, lost-reply, error, hang")
 	only := f.String("only", "", "only statements that contain this `text`")
 	budget := f.Duration("budget", 10*time.Minute, "stop after this long; 0 means no limit")
@@ -241,6 +242,9 @@ func sweepTests(ctx context.Context, args []string, out, errs io.Writer) (int, e
 	}
 	if !validWait(*patience, *longest) || *hangs < 0 || *most < 0 || *budget < 0 {
 		return 0, errors.New("--patience must be at least 1, and no limit may be negative")
+	}
+	if *code == "" || pgproxy.ErrorMessage(*code) == "" {
+		return 0, fmt.Errorf("--error-code must be 57014, 40001 or 40P01, not %q", *code)
 	}
 	faults, err := parseFaults(*which)
 	if err != nil {
@@ -294,7 +298,7 @@ func sweepTests(ctx context.Context, args []string, out, errs io.Writer) (int, e
 		accepted[a.ID] = a.Reason
 	}
 	s := &sweep.Sweep{Command: command, Env: b.env, Tests: names, Proxy: b.proxy,
-		Planner: &sweep.Planner{Faults: faults, Ignore: ignore, Only: *only, Hangs: *hangs},
+		Planner: &sweep.Planner{SQLState: *code, Faults: faults, Ignore: ignore, Only: *only, Hangs: *hangs},
 		Budget:  *budget, Max: *most, Patience: *patience, Longest: *longest, DryRun: *dry, Accepted: accepted, Log: text}
 	if *dry {
 		s.Log = plan{text}

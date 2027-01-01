@@ -23,10 +23,11 @@ type Step struct {
 
 // Planner chooses the failures that are worth trying.
 type Planner struct {
-	Faults []pgproxy.Fault
-	Ignore []*regexp.Regexp // statements to leave alone
-	Only   string           // when set, only statements that contain this text
-	Hangs  int              // how many calls are left without an answer; each one is slow
+	SQLState string
+	Faults   []pgproxy.Fault
+	Ignore   []*regexp.Regexp // statements to leave alone
+	Only     string           // when set, only statements that contain this text
+	Hangs    int              // how many calls are left without an answer; each one is slow
 
 	tried map[string]bool
 }
@@ -97,7 +98,11 @@ func (p *Planner) Plan(a, b []pgproxy.Call) (steps []Step, unsteady int) {
 				p.Hangs--
 			}
 			p.tried[key] = true
-			steps = append(steps, Step{pgproxy.Target{Shape: c.Shape, Nth: c.Nth, Fault: f}, site, c.Kind})
+			target := pgproxy.Target{Shape: c.Shape, Nth: c.Nth, Fault: f}
+			if f == pgproxy.Error && p.SQLState != pgproxy.ErrorCode {
+				target.SQLState = p.SQLState
+			}
+			steps = append(steps, Step{target, site, c.Kind})
 		}
 	}
 	// The most useful ones first, in case time runs out.

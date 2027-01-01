@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Choose a serialization failure or deadlock with `--error-code` and replay it.
 - The Go example returns an error when a key comes back with another user or amount
 
 ## 0.2.0 (2026-12-31)
