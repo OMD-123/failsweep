@@ -4,16 +4,19 @@ import "testing"
 
 func TestWindowsColorMode(t *testing.T) {
 	for _, tc := range []struct {
-		mode uint32
-		want bool
+		mode    uint32
+		want    uint32
+		changed bool
 	}{
-		{0, false},
-		{0x0003, false},
-		{0x0004, true},
-		{0x0007, true},
+		{0, 0x0004, true},
+		{0x0003, 0x0007, true},
+		{0x0004, 0x0004, false},
+		{0x0007, 0x0007, false},
 	} {
-		if got := supportsColor(tc.mode); got != tc.want {
-			t.Errorf("mode %#x: color = %v, want %v", tc.mode, got, tc.want)
+		got, changed := colorMode(tc.mode)
+		if got != tc.want || changed != tc.changed {
+			t.Errorf("mode %#x: got %#x changed=%v, want %#x changed=%v",
+				tc.mode, got, changed, tc.want, tc.changed)
 		}
 	}
 }

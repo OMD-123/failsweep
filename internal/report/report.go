@@ -66,9 +66,15 @@ func Terminal(f *os.File) *os.File {
 }
 
 // Color reports whether f should use color: it needs a terminal, NO_COLOR
-// unset and the flag off.
-func Color(f *os.File, noColor bool) bool {
-	return !noColor && os.Getenv("NO_COLOR") == "" && Terminal(f) != nil && isTerminal(f)
+// unset and the flag off. On Windows it may switch color codes on in the
+// console; the returned function puts the console back as it was, so call
+// it when the program ends. With --no-color or NO_COLOR the console is not
+// touched at all.
+func Color(f *os.File, noColor bool) (bool, func()) {
+	if noColor || os.Getenv("NO_COLOR") != "" || Terminal(f) == nil {
+		return false, func() {}
+	}
+	return enableColor(f)
 }
 
 func (t *Text) clear() {
